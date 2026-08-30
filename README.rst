@@ -173,6 +173,16 @@ to 10, and all ``websocket.send!`` channels to 20:
 If you want to enforce a matching order, use an ``OrderedDict`` as the
 argument; channels will then be matched in the order the dict provides them.
 
+.. note::
+    The capacity for process local channels (Formatted with ``!``) is enforced
+    against a single shared Redis queue for the whole worker process and not per each local
+    channel in benefit of better efficiency.
+    So a burst of requests to one local channel can cause
+    ``ChannelFull`` to be raised for a separate, otherwise-empty connection channel
+    that is handled by the same worker since the check applies to the process's
+    combined queue length rather than the specific channel being accessed.
+
+
 .. _encryption:
 
 ``symmetric_encryption_keys``
