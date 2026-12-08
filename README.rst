@@ -217,31 +217,12 @@ If you're using Django, you may also wish to set this to your site's
 ``on_disconnect`` / ``on_reconnect``
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-The PubSub layer, which maintains long-running connections to Redis, can drop messages in the event of a network partition.
-To handle such situations the PubSub layer accepts optional arguments which will notify consumers of Redis disconnect/reconnect events.
-A common use-case is for consumers to ensure that they perform a full state re-sync to ensure that no messages have been missed.
+The Pub/Sub layer uses long-running Redis connections. Subscribers can miss
+messages published during a disconnect. Applications that need a complete view
+of their state should be able to reload it from a durable source.
 
-.. code-block:: python
-
-    CHANNEL_LAYERS = {
-        "default": {
-            "BACKEND": "channels_redis.pubsub.RedisPubSubChannelLayer",
-            "CONFIG": {
-                "hosts": [...],
-                "on_disconnect": "redis.disconnect",
-            },
-        },
-    }
-
-
-And then in your channels consumer, you can implement the handler:
-
-.. code-block:: python
-
-    async def redis_disconnect(self, *args):
-        # Handle disconnect
-
-
+The layer accepts and ignores the legacy ``on_disconnect`` and ``on_reconnect``
+options.
 
 ``serializer_format``
 ~~~~~~~~~~~~~~~~~~~~~
