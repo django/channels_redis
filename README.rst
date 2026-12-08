@@ -107,6 +107,31 @@ sharding.
 If your server is listening on a UNIX domain socket, you can also use that to connect: ``["unix:///path/to/redis.sock"]``.
 This should be slightly faster than a loopback TCP connection.
 
+For Pub/Sub deployments where idle TCP connections to Redis are being closed,
+pass Redis client options in the dictionary for each affected host. For example:
+
+.. code-block:: python
+
+    CHANNEL_LAYERS = {
+        "default": {
+            "BACKEND": "channels_redis.pubsub.RedisPubSubChannelLayer",
+            "CONFIG": {
+                "hosts": [
+                    {
+                        "address": "redis://localhost:6379/0",
+                        "socket_keepalive": True,
+                        "health_check_interval": 15,
+                    },
+                ],
+            },
+        },
+    }
+
+``socket_keepalive`` enables TCP keepalive, with probe timing controlled by the
+operating system. ``health_check_interval`` is the interval in seconds for
+redis-py health checks using ``PING``. Choose an interval appropriate for your
+deployment's idle timeout. Messages can still be missed during a disconnect.
+
 ``prefix``
 ~~~~~~~~~~
 
