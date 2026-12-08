@@ -131,8 +131,6 @@ pass Redis client options in the dictionary for each affected host. For example:
 operating system. ``health_check_interval`` is the interval in seconds for
 redis-py health checks using ``PING``. Choose an interval appropriate for your
 deployment's idle timeout. Messages can still be missed during a disconnect.
-Use the Pub/Sub ``on_disconnect`` or ``on_reconnect`` hooks to resynchronize
-application state when needed.
 
 ``prefix``
 ~~~~~~~~~~
