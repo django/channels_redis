@@ -28,9 +28,7 @@ queues and expiry using Redis data structures.
 
 Redis Pub/Sub does not replay messages to subscribers after a connection
 interruption. Applications using the Pub/Sub layer should be prepared to
-refresh their state after reconnecting. The ``on_disconnect`` and
-``on_reconnect`` options described below can notify consumers of connection
-changes.
+refresh their state after reconnecting.
 
 The best choice depends on the application's traffic and delivery needs.
 Measure both layers with a representative workload if throughput or group
