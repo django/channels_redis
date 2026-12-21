@@ -136,9 +136,15 @@ class RedisPubSubLoopLayer:
         return f"{self.prefix}__group__{group}"
 
     async def _subscribe_to_channel(self, channel):
-        self.channels[channel] = asyncio.Queue()
         shard = self._get_shard(channel)
-        await shard.subscribe(channel)
+        self.channels[channel] = asyncio.Queue()
+        try:
+            await shard.subscribe(channel)
+        except BaseException:
+            # A failed subscription must not leave a local queue behind, or a
+            # later receive() waits on it without ever retrying the subscribe.
+            self.channels.pop(channel, None)
+            raise
 
     extensions = ["groups", "flush"]
 

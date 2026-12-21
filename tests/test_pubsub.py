@@ -7,7 +7,7 @@ import async_timeout
 import pytest
 
 from asgiref.sync import async_to_sync
-from channels_redis.pubsub import RedisPubSubChannelLayer
+from channels_redis.pubsub import RedisPubSubChannelLayer, RedisPubSubLoopLayer
 from channels_redis.utils import _close_redis
 
 TEST_HOSTS = ["redis://localhost:6379"]
@@ -265,3 +265,37 @@ async def test_discard_before_add(channel_layer):
     channel_name = await channel_layer.new_channel(prefix="test-channel")
     # Make sure that we can remove a group before it was ever added without crashing.
     await channel_layer.group_discard("test-group", channel_name)
+
+
+@pytest.mark.asyncio
+async def test_failed_subscribe_removes_channel_and_can_retry():
+    """
+    A failed Redis subscription must not leave a local queue behind, so a later
+    receive() retries the subscription instead of waiting forever.
+    """
+    layer = RedisPubSubLoopLayer(hosts=TEST_HOSTS)
+
+    class FlakyShard:
+        def __init__(self):
+            self.subscribe_calls = 0
+
+        async def subscribe(self, channel):
+            self.subscribe_calls += 1
+            if self.subscribe_calls == 1:
+                raise ConnectionError("subscription unavailable")
+
+        async def unsubscribe(self, channel):
+            pass
+
+    shard = FlakyShard()
+    layer._get_shard = lambda channel: shard
+
+    with pytest.raises(ConnectionError):
+        await layer.receive("example")
+    assert "example" not in layer.channels
+    assert shard.subscribe_calls == 1
+
+    # The next receive() must attempt the subscription again.
+    with pytest.raises(asyncio.TimeoutError):
+        await asyncio.wait_for(layer.receive("example"), timeout=0.1)
+    assert shard.subscribe_calls == 2
